@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # 1. Build the frontend. The output is the same for every architecture.
-FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend
+FROM --platform=$BUILDPLATFORM node:26-alpine AS frontend
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
