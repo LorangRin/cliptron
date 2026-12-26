@@ -1,0 +1,42 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: checkboxes
+    attributes:
+      label: Before you start
+      options:
+        - label: I restarted the container to update yt-dlp, and the problem is still there.
+          required: true
+        - label: I have the right to download the video.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the steps, what you expected, and what you saw. Add the video link if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log
+      description: "Output of: docker compose logs --tail 100. Remove anything private."
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: Copy the line at the bottom of the page.
+      placeholder: Cliptron 0.1.0, yt-dlp 2026.12.12
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Raspberry Pi 5, Debian 13, Docker 29
+    validations:
+      required: true

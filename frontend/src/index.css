@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wght.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-page: var(--page);
+  --color-fill: var(--fill);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-bad: var(--bad);
+  /* Only for the logo, the main button and progress. */
+  --color-tape: #ff7a1a;
+  --color-tape-strong: #ff9447;
+  --color-tape-ink: #141414;
+}
+
+:root {
+  color-scheme: light;
+  --page: #ffffff;
+  --fill: #f3f3f3;
+  --line: #d9d9d9;
+  --ink: #141414;
+  --soft: #686868;
+  --bad: #b3261e;
+}
+
+.dark {
+  color-scheme: dark;
+  --page: #111111;
+  --fill: #1e1e1e;
+  --line: #3a3a3a;
+  --ink: #f2f2f2;
+  --soft: #a0a0a0;
+  --bad: #ff9a8f;
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+
+  button:not(:disabled),
+  label {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+}

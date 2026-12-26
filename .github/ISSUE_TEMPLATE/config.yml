@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/LorangRin/cliptron/security/advisories/new
+    about: Report it privately, not in a public issue.
+  - name: Troubleshooting
+    url: https://github.com/LorangRin/cliptron#troubleshooting
+    about: Answers to common problems.
