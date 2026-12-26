@@ -14,6 +14,7 @@ backend/app/
   worker.py      Runs yt-dlp for one job, in its own process
   formats.py     Turns yt-dlp formats into quality choices
   security.py    URL and address checks
+  sites.py       Supported platforms and their domains
   proxy.py       Local proxy that blocks private addresses
   middleware.py  Login, cross-site protection and headers
   ratelimit.py   Rate limits

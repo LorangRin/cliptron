@@ -92,6 +92,7 @@ export function App() {
             <div className={history ? "hidden" : "flex flex-1 flex-col"}>
               <DownloadPage
                 current={current}
+                sites={config?.site_names ?? []}
                 onIdle={setIdle}
                 logo={
                   <span className="flex items-center gap-3.5 text-[2rem] font-bold tracking-tight">

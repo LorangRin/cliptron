@@ -83,12 +83,25 @@ docker compose up -d
 | `BASIC_AUTH_USER` | empty | Login name. Set it together with the password. |
 | `BASIC_AUTH_PASSWORD` | empty | Login password. |
 | `RATE_LIMIT_PER_MINUTE` | `30` | Fetches and new downloads per minute for each visitor. `0` is no limit. |
-| `ALLOWED_SITES` | empty | Sites that can be used, separated by commas. Empty means YouTube. `*` means every site that yt-dlp supports. |
+| `ALLOWED_SITES` | empty | Sites that can be used, separated by commas. Empty means the [supported platforms](#supported-platforms). `*` means every site that yt-dlp supports. |
 | `ALLOW_PRIVATE_NETWORKS` | `false` | Allow links to private addresses. This turns off the SSRF protection. |
 | `PUID`, `PGID` | `1000` | User and group that run Cliptron and own the files. |
 | `FORWARDED_ALLOW_IPS` | `127.0.0.1` | Address of your reverse proxy. See [below](#reverse-proxy). |
 | `TZ` | `UTC` | Time zone of the container. |
 | `CLIPTRON_IMAGE` | empty | Published image to use instead of building. |
+
+### Supported platforms
+
+These work without any settings:
+
+- **Video:** YouTube, TikTok, Instagram, Facebook, X, Twitch, Dailymotion, Bluesky, Rumble,
+  Streamable, Loom, TED, Internet Archive and Wikimedia Commons
+- **Audio:** SoundCloud and Bandcamp
+- **Only with [cookies](#videos-that-need-a-login):** Vimeo and Reddit
+
+Paste the link of one public video. Posts with several videos, playlists and channels are not
+supported yet. Sites change often, so one can stop working until yt-dlp is updated. Restart the
+container to update it.
 
 ### Videos that need a login
 
@@ -185,14 +198,16 @@ Start with the log: `docker compose logs -f`
 
 **Why is there no 4K?** The limit is 2K for now, to keep files and download times reasonable.
 
-**Why does the video not play in my player?** Up to 1080p, Cliptron prefers H.264, which plays
-almost everywhere. YouTube offers 1440p only as AV1 or VP9, which older devices may not play. Use
+**Why does the video not play in my player?** Up to 1080p, Cliptron saves H.264, which plays
+almost everywhere. If a site has no H.264 version, as on some Instagram reels, Cliptron converts
+the video, which can take a while for long ones. YouTube offers 1440p only as AV1 or VP9, which older devices may not play. Use
 [VLC](https://www.videolan.org/) or choose 1080p.
 
 **Should I use aria2c?** Usually not. In our YouTube tests the built-in downloader was faster. It
 can help on other sites that limit the speed of each connection.
 
-**Does it work with other sites?** Yes, set `ALLOWED_SITES`. Only YouTube is tested for now.
+**Does it work with other sites?** Yes, see [supported platforms](#supported-platforms). Set
+`ALLOWED_SITES` to add a site, or to allow fewer.
 
 **What happens if I close the browser?** Downloads continue on the server.
 
@@ -208,7 +223,7 @@ change before version 1.0.
 
 1. Subtitles: download them, or embed them in the MP4
 2. Batches and playlists: paste several links or a whole playlist
-3. More sites: automatic tests and settings for each site
+3. More sites: automatic tests for each site
 4. Stable API with access tokens and webhooks
 5. Browser extension: send the current tab to your server
 6. Smaller items: 4K, choice of codec, trimming, folders for each channel, notifications

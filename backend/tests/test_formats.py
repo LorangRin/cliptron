@@ -151,3 +151,19 @@ def test_selector_output_for_yt_dlp():
     assert ids(merged[0]["requested_formats"]) == ["137", "140"]
     assert ids(make_selector("mp3")({"formats": YOUTUBE})) == ["140"]
     assert list(make_selector("mp3")({"formats": []})) == []
+
+
+def test_audio_track_with_an_unknown_codec():
+    """TED lists its audio this way. Without it the video would be silent."""
+    formats = [audio("hls-audio", None, None), video("hls-480", 854, 480)]
+    assert ids(pick_formats(formats, "480p")) == ["hls-480", "hls-audio"]
+    assert ids(pick_formats(formats, "mp3")) == ["hls-audio"]
+
+
+def test_audio_comes_from_a_format_with_a_known_size():
+    """Loom lists a broken format without a size before the one that works."""
+    formats = [
+        video("hls-cdn", None, None, vcodec=None, acodec=None),
+        video("hls-raw", 1280, 720, vcodec=None, acodec=None),
+    ]
+    assert ids(pick_formats(formats, "mp3")) == ["hls-raw"]

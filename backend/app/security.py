@@ -7,6 +7,8 @@ import ipaddress
 import socket
 from urllib.parse import urlsplit, urlunsplit
 
+from .sites import site_names
+
 MAX_URL_LENGTH = 2048
 _NAT64 = ipaddress.ip_network("64:ff9b::/96")
 
@@ -47,7 +49,9 @@ def validate_url(raw: str, allowed_sites: tuple[str, ...], allow_private: bool =
     if "*" not in allowed_sites and not any(
         host == site or host.endswith(f".{site}") for site in allowed_sites
     ):
-        raise UrlError(f"This site is not enabled. Enabled sites: {', '.join(allowed_sites)}.")
+        raise UrlError(
+            f"This site is not enabled. Enabled sites: {', '.join(site_names(allowed_sites))}."
+        )
 
     # The fragment never reaches the site, and yt-dlp can read hidden options from it.
     return urlunsplit((parts.scheme.lower(), parts.netloc, parts.path, parts.query, ""))

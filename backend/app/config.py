@@ -7,8 +7,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from .sites import DEFAULT_SITES
+
 QUALITY_TIERS = (1440, 1080, 720, 480, 360, 240, 144)
-DEFAULT_SITES = "youtube.com,youtu.be,youtube-nocookie.com"
 
 
 class ConfigError(ValueError):
@@ -62,7 +63,7 @@ class Settings:
     basic_auth_user: str = ""
     basic_auth_password: str = ""
     rate_limit_per_minute: int = 30
-    allowed_sites: tuple[str, ...] = tuple(DEFAULT_SITES.split(","))
+    allowed_sites: tuple[str, ...] = DEFAULT_SITES
     allow_private_networks: bool = False
 
     @property
@@ -88,7 +89,7 @@ class Settings:
         if ":" in user:
             raise ConfigError("BASIC_AUTH_USER cannot contain a colon")
 
-        raw_sites = env.get("ALLOWED_SITES", "").strip() or DEFAULT_SITES
+        raw_sites = env.get("ALLOWED_SITES", "").strip() or ",".join(DEFAULT_SITES)
         sites = tuple(
             site.strip().lower().removeprefix("www.").strip(".")
             for site in raw_sites.split(",")

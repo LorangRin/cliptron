@@ -53,6 +53,7 @@ export interface ServerConfig {
   max_quality: number;
   retention_hours: number;
   allowed_sites: string[];
+  site_names: string[];
   cookies: boolean;
 }
 

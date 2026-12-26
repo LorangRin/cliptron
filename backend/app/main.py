@@ -29,6 +29,7 @@ from .proxy import GuardProxy
 from .ratelimit import RateLimiter
 from .runner import WorkerError, run_worker
 from .security import BlockedAddressError, UrlError, resolve_public, validate_url
+from .sites import site_names
 
 INFO_CACHE_SECONDS = 600
 HEARTBEAT_SECONDS = 15
@@ -145,6 +146,7 @@ def create_app(settings: Settings | None = None, runner: Runner = run_worker) ->
             "max_quality": settings.max_quality,
             "retention_hours": settings.file_retention_hours,
             "allowed_sites": settings.allowed_sites,
+            "site_names": site_names(settings.allowed_sites),
             "cookies": settings.cookies_file.is_file(),
         }
 
