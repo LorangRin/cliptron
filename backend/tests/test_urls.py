@@ -2,7 +2,6 @@ import socket
 
 import pytest
 
-from app.config import DEFAULT_SITES
 from app.security import (
     BlockedAddressError,
     UrlError,
@@ -10,8 +9,9 @@ from app.security import (
     resolve_public,
     validate_url,
 )
+from app.sites import DEFAULT_SITES, PLATFORMS
 
-YOUTUBE = tuple(DEFAULT_SITES.split(","))
+YOUTUBE = PLATFORMS["YouTube"]
 
 
 @pytest.mark.parametrize(
@@ -66,6 +66,32 @@ def test_rejects_sites_that_are_not_enabled(url):
     with pytest.raises(UrlError, match="not enabled"):
         validate_url(url, YOUTUBE)
     assert validate_url(url, ("*",)) == url
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://vimeo.com/1084537",
+        "https://vm.tiktok.com/abc/",
+        "https://twitter.com/a/status/1",
+        "https://v.redd.it/abc",
+        "https://clips.twitch.tv/abc",
+        "https://artist.bandcamp.com/track/abc",
+        "https://commons.wikimedia.org/wiki/File:A.webm",
+    ],
+)
+def test_default_platforms(url):
+    assert validate_url(url, DEFAULT_SITES) == url
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["https://example.com/", "https://netflix.com/", "https://dropbox.com/", "https://notx.com/"],
+)
+def test_default_refuses_other_sites_by_name(url):
+    with pytest.raises(UrlError, match="YouTube, Vimeo") as caught:
+        validate_url(url, DEFAULT_SITES)
+    assert "youtu.be" not in str(caught.value)
 
 
 @pytest.mark.parametrize(

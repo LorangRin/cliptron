@@ -59,6 +59,12 @@ def test_whole_flow(client, runner):
     assert client.get("/api/jobs").json() == []
 
 
+def test_config_names_the_sites(settings, runner):
+    limited = replace(settings, allowed_sites=("youtube.com", "youtu.be", "video.example"))
+    with TestClient(create_app(limited, runner)) as client:
+        assert client.get("/api/config").json()["site_names"] == ["YouTube", "video.example"]
+
+
 def test_info_is_cached(client, runner):
     for _ in range(3):
         assert client.post("/api/info", json={"url": URL}).status_code == 200
@@ -71,7 +77,9 @@ def test_info_errors_are_readable(client, runner):
     assert (response.status_code, response.json()["detail"]) == (422, "This video is private.")
 
 
-@pytest.mark.parametrize("url", ["http://127.0.0.1/", "file:///etc/passwd", "https://vimeo.com/1"])
+@pytest.mark.parametrize(
+    "url", ["http://127.0.0.1/", "file:///etc/passwd", "https://example.com/1"]
+)
 def test_bad_urls(client, runner, url):
     assert client.post("/api/info", json={"url": url}).status_code == 422
     assert client.post("/api/jobs", json={"url": url, "quality": "720p"}).status_code == 422

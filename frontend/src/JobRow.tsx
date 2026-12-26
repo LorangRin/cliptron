@@ -36,7 +36,7 @@ function Progress({ job }: { job: Job }) {
   else if (job.status === "processing") {
     label = ["mp3", "m4a"].includes(job.quality)
       ? "Converting audio, this can take a few minutes"
-      : "Finishing file";
+      : "Finishing file, this can take a few minutes";
   }
   return (
     <div className="mt-4">

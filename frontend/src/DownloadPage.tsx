@@ -102,10 +102,12 @@ function Video({ info, onStarted }: { info: VideoInfo; onStarted: () => void }) 
 
 export function DownloadPage({
   current,
+  sites,
   logo,
   onIdle,
 }: {
   current: Job[];
+  sites: string[];
   logo: ReactNode;
   onIdle: (idle: boolean) => void;
 }) {
@@ -180,6 +182,13 @@ export function DownloadPage({
         </p>
       )}
       {!info && notice}
+      {idle && sites.length > 0 && (
+        <p className="mt-2 text-center text-[13px] leading-relaxed text-balance text-soft">
+          {sites.includes("*")
+            ? "Works with every site that yt-dlp supports."
+            : `Works with ${new Intl.ListFormat("en-GB").format(sites)}.`}
+        </p>
+      )}
       {loading && <LoadingVideo />}
       {info && <Video key={info.url} info={info} onStarted={reset} />}
       {info && notice}

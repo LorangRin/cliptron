@@ -1,8 +1,10 @@
 import asyncio
 import time
+from pathlib import Path
 
 import pytest
 
+from app import worker
 from app.errors import explain
 from app.runner import WorkerCancelledError, WorkerError, run_worker
 from app.worker import Progress, TaskError, check_video, download_options, watch_files
@@ -153,3 +155,50 @@ async def test_real_worker_process_can_be_cancelled(tmp_path):
     cancel.set()
     with pytest.raises(WorkerCancelledError):
         await run_worker(real_request(tmp_path), lambda event: None, cancel)
+
+
+@pytest.mark.parametrize(
+    ("codecs", "expected"),
+    [
+        ({"video": "h264", "audio": "aac"}, None),
+        ({"video": "h264"}, None),
+        ({"video": "vp9", "audio": "aac"}, ("libx264", "copy")),
+        ({"video": "vp9", "audio": "opus"}, ("libx264", "aac")),
+        ({"video": "h264", "audio": "opus"}, ("copy", "aac")),
+    ],
+)
+def test_make_playable(tmp_path, monkeypatch, codecs, expected):
+    path = tmp_path / "media.mp4"
+    path.write_bytes(b"original")
+    commands = []
+
+    def run(command, **kwargs):
+        commands.append(command)
+        Path(command[-1]).write_bytes(b"converted")
+
+    monkeypatch.setattr(worker, "stream_codecs", lambda path: codecs)
+    monkeypatch.setattr(worker.subprocess, "run", run)
+    events = []
+    worker.make_playable(path, events.append)
+    if expected is None:
+        assert (commands, events, path.read_bytes()) == ([], [], b"original")
+        return
+    [command] = commands
+    assert (command[command.index("-c:v") + 1], command[command.index("-c:a") + 1]) == expected
+    assert (events, path.read_bytes()) == (["processing"], b"converted")
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_make_playable_keeps_the_original_after_an_error(tmp_path, monkeypatch):
+    path = tmp_path / "media.mp4"
+    path.write_bytes(b"original")
+
+    def run(command, **kwargs):
+        Path(command[-1]).write_bytes(b"half")
+        raise worker.subprocess.CalledProcessError(1, command)
+
+    monkeypatch.setattr(worker, "stream_codecs", lambda path: {"video": "vp9"})
+    monkeypatch.setattr(worker.subprocess, "run", run)
+    worker.make_playable(path, lambda event: None)
+    assert path.read_bytes() == b"original"
+    assert list(tmp_path.iterdir()) == [path]

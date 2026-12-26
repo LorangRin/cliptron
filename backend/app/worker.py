@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -24,6 +25,9 @@ from .formats import AUDIO_QUALITIES, MP3_KBPS, estimate_size, list_qualities, m
 
 PROGRESS_INTERVAL = 0.5
 SPEED_WINDOW = 10
+# What QuickTime, phones and TVs can play from an MP4 file.
+PLAYABLE_VIDEO = frozenset({"h264", "hevc"})
+PLAYABLE_AUDIO = frozenset({"aac", "mp3"})
 
 
 class TaskError(Exception):
@@ -251,6 +255,46 @@ def watch_files(
         thread.join()
 
 
+def stream_codecs(path: Path) -> dict[str, str]:
+    """The codec of the video and audio in a file, such as {"video": "vp9", "audio": "aac"}."""
+    command = ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name"]
+    found = subprocess.run(
+        [*command, "-of", "json", str(path)], capture_output=True, check=True, text=True
+    )
+    return {
+        stream["codec_type"]: stream.get("codec_name", "")
+        for stream in json.loads(found.stdout).get("streams", [])
+        if "codec_type" in stream
+    }
+
+
+def make_playable(path: Path, emit: Emitter) -> None:
+    """Convert to H.264 and AAC if needed. Many players show no picture for VP9 in an MP4."""
+    converted = path.with_name("converted.mp4")
+    try:
+        codecs = stream_codecs(path)
+        keep_video = codecs.get("video") in PLAYABLE_VIDEO
+        keep_audio = codecs.get("audio", "aac") in PLAYABLE_AUDIO
+        if "video" not in codecs or (keep_video and keep_audio):
+            return
+        emit("processing")
+        video = ["-c:v", "copy"]
+        if not keep_video:
+            video = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21"]
+            # H.264 in this common pixel format needs an even width and height.
+            video += ["-pix_fmt", "yuv420p", "-vf", "crop=trunc(iw/2)*2:trunc(ih/2)*2"]
+        audio = ["-c:a", "copy"] if keep_audio else ["-c:a", "aac", "-b:a", "192k"]
+        command = ["ffmpeg", "-v", "error", "-nostdin", "-y", "-i", str(path)]
+        command += ["-map", "0:v:0", "-map", "0:a:0?", *video, *audio]
+        command += ["-movflags", "+faststart", str(converted)]
+        subprocess.run(command, check=True)
+        converted.replace(path)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        # The original still plays in VLC, so it is better than no file at all.
+        print(f"Could not convert the video: {error}", file=sys.stderr)
+        converted.unlink(missing_ok=True)
+
+
 def run_download(request: dict[str, Any], emit: Emitter) -> None:
     from yt_dlp import YoutubeDL
 
@@ -303,6 +347,9 @@ def run_download(request: dict[str, Any], emit: Emitter) -> None:
     output = work_dir / f"media.{extension}"
     if not output.is_file() or output.stat().st_size == 0:
         raise TaskError("The download finished, but no file was produced.")
+    # 1440p is kept as it is: sites offer it only as AV1 or VP9, and converting takes very long.
+    if request["quality"] not in {*AUDIO_QUALITIES, "1440p"}:
+        make_playable(output, emit)
     emit("result", path=str(output), size=output.stat().st_size)
 
 

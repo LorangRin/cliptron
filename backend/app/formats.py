@@ -55,7 +55,8 @@ def _usable(fmt: Format) -> bool:
 
 
 def _is_audio(fmt: Format) -> bool:
-    return fmt.get("vcodec") == "none" and fmt.get("acodec") not in {None, "none"}
+    # Some sites, such as TED, do not say which codec a separate audio track uses.
+    return fmt.get("vcodec") == "none" and fmt.get("acodec") != "none"
 
 
 def _has_audio(fmt: Format) -> bool:
@@ -100,7 +101,12 @@ def pick_formats(formats: list[Format], quality: str) -> list[Format]:
         if audio:
             return [audio]
         combined = [fmt for fmt in usable if _is_video(fmt) and _has_audio(fmt)]
-        return [max(combined, key=lambda fmt: fmt.get("abr") or 0)] if combined else []
+        # Without a known bitrate, trust formats that state their size. Loom lists one that does
+        # not, and it always refuses the download.
+        best = max(
+            combined, key=lambda fmt: (fmt.get("abr") or 0, tier_of(fmt) is not None), default=None
+        )
+        return [best] if best else []
 
     videos = [fmt for fmt in usable if _is_video(fmt)]
     if quality == ORIGINAL:
