@@ -9,13 +9,13 @@ COPY frontend/ ./
 RUN npm run build
 
 # 2. Install the Python packages.
-FROM python:3.12-alpine AS packages
+FROM python:3.15-alpine AS packages
 RUN python -m venv /opt/venv
 COPY backend/requirements.txt /tmp/requirements.txt
 RUN /opt/venv/bin/pip install --no-cache-dir --only-binary :all: -r /tmp/requirements.txt
 
 # 3. The final image.
-FROM python:3.12-alpine
+FROM python:3.15-alpine
 # deno runs the JavaScript that yt-dlp needs for YouTube.
 RUN apk add --no-cache aria2 deno ffmpeg su-exec tini \
     && addgroup -g 1000 cliptron \
